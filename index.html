@@ -1,0 +1,649 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 0 0" width="0" height="0">
+  <!-- Interactive Web Application Delivered Below -->
+</svg>
+
+JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100개 이상(총 105개)으로 확장 적용한 전체 HTML 코드입니다.
+기존과 동일하게 한 세트당 20단어씩 학습하며, 단어가 모두 소진되어도 전체 단어 풀에서 매번 20개씩 무작위 추출하여 지속적으로 새로 학습할 수 있습니다.
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>일본어 단어 플래시카드 (100+ 단어)</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-sub: #7f8c8d;
+            --accent-blue: #3498db;
+            --accent-red: #e74c3c;
+            --accent-green: #2ecc71;
+            --shadow: 0 10px 25px rgba(0,0,0,0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            padding: 20px 16px;
+            overflow: hidden;
+        }
+
+        header {
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #e0e6ed;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            transition: width 0.3s ease;
+        }
+
+        .status-text {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            margin-top: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .card-area {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            height: 440px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+            cursor: grab;
+            transition: transform 0.1s ease, opacity 0.2s ease;
+            touch-action: none;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .card:active {
+            cursor: grabbing;
+        }
+
+        .card-badge {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background-color: #edf2f7;
+            color: #4a5568;
+        }
+
+        .card-tag {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 0.75rem;
+            color: var(--text-sub);
+        }
+
+        .word-kanji {
+            font-size: 2.75rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 12px;
+            word-break: keep-all;
+        }
+
+        .word-reading {
+            font-size: 1.35rem;
+            font-weight: 500;
+            color: var(--accent-blue);
+            margin-bottom: 24px;
+        }
+
+        .word-meaning {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #334155;
+            background-color: #f8fafc;
+            padding: 10px 20px;
+            border-radius: 12px;
+            width: 90%;
+            word-break: keep-all;
+        }
+
+        .overlay-indicator {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            font-weight: 800;
+            padding: 10px 20px;
+            border-radius: 12px;
+            opacity: 0;
+            transition: opacity 0.1s ease;
+            pointer-events: none;
+        }
+
+        .overlay-left {
+            left: 20px;
+            color: var(--accent-red);
+            border: 3px solid var(--accent-red);
+        }
+
+        .overlay-right {
+            right: 20px;
+            color: var(--accent-green);
+            border: 3px solid var(--accent-green);
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 360px;
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-retry {
+            background-color: #fee2e2;
+            color: var(--accent-red);
+        }
+
+        .btn-know {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .completion-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 36px 24px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 360px;
+            height: 440px;
+        }
+
+        .completion-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .completion-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .completion-desc {
+            font-size: 0.95rem;
+            color: var(--text-sub);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .btn-restart {
+            width: 100%;
+            padding: 16px;
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(52, 152, 219, 0.3);
+        }
+
+        .guide-text {
+            font-size: 0.8rem;
+            color: var(--text-sub);
+            text-align: center;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>일본어 단어 플래시카드 (DB: 105단어)</h1>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="status-text">
+            <span>남은 단어: <strong id="remainingCount">20</strong>개</span>
+            <span id="roundInfo">1회차 진행 중</span>
+        </div>
+    </header>
+
+    <div class="card-area" id="cardArea">
+        <div class="card" id="activeCard">
+            <div class="card-badge" id="wordLevel">N5</div>
+            <div class="card-tag" id="wordType">JLPT</div>
+            <div class="word-kanji" id="wordKanji">日曜日</div>
+            <div class="word-reading" id="wordReading">にちようび</div>
+            <div class="word-meaning" id="wordMeaning">일요일</div>
+
+            <div class="overlay-indicator overlay-left" id="overlayLeft">다시 외우기</div>
+            <div class="overlay-indicator overlay-right" id="overlayRight">외웠음!</div>
+        </div>
+
+        <div class="completion-screen" id="completionScreen">
+            <div class="completion-icon">🎉</div>
+            <div class="completion-title">세트 학습 완료!</div>
+            <div class="completion-desc">20단어를 모두 마스터했습니다.<br>새로운 20단어로 계속 학습해보세요!</div>
+            <button class="btn-restart" id="btnRestart">다음 세트 시작하기</button>
+        </div>
+    </div>
+
+    <div class="guide-text">⬅️ 스와이프: 다시 외우기 | 스와이프 ➡️: 외웠음</div>
+
+    <div class="controls">
+        <button class="btn btn-retry" id="btnRetry">👈 다시 외우기</button>
+        <button class="btn btn-know" id="btnKnow">외웠음 👉</button>
+    </div>
+
+    <script>
+        // JLPT N5~N1 및 일상 단어 데이터베이스 (총 105개)
+        const wordMasterList = [
+            // JLPT N5 (20단어)
+            { kanji: "日曜日", reading: "にちようび", meaning: "일요일", level: "N5", type: "JLPT" },
+            { kanji: "食べる", reading: "たべる", meaning: "먹다", level: "N5", type: "JLPT" },
+            { kanji: "友達", reading: "ともだち", meaning: "친구", level: "N5", type: "JLPT" },
+            { kanji: "大きい", reading: "おおきい", meaning: "크다", level: "N5", type: "JLPT" },
+            { kanji: "時間", reading: "じかん", meaning: "시간", level: "N5", type: "JLPT" },
+            { kanji: "飲む", reading: "のむ", meaning: "마시다", level: "N5", type: "JLPT" },
+            { kanji: "買物", reading: "かいもの", meaning: "쇼핑", level: "N5", type: "일상" },
+            { kanji: "学校", reading: "がっこう", meaning: "학교", level: "N5", type: "JLPT" },
+            { kanji: "先生", reading: "せんせい", meaning: "선생님", level: "N5", type: "JLPT" },
+            { kanji: "名前", reading: "なまえ", meaning: "이름", level: "N5", type: "JLPT" },
+            { kanji: "時計", reading: "とけい", meaning: "시계", level: "N5", type: "JLPT" },
+            { kanji: "電車", reading: "でんしゃ", meaning: "전철", level: "N5", type: "JLPT" },
+            { kanji: "部屋", reading: "へや", meaning: "방", level: "N5", type: "JLPT" },
+            { kanji: "昨日", reading: "きのう", meaning: "어제", level: "N5", type: "JLPT" },
+            { kanji: "明日", reading: "あした", meaning: "내일", level: "N5", type: "JLPT" },
+            { kanji: "今日", reading: "きょう", meaning: "오늘", level: "N5", type: "JLPT" },
+            { kanji: "話す", reading: "はなす", meaning: "이야기하다", level: "N5", type: "JLPT" },
+            { kanji: "聞く", reading: "きく", meaning: "듣다, 묻다", level: "N5", type: "JLPT" },
+            { kanji: "書く", reading: "かく", meaning: "쓰다", level: "N5", type: "JLPT" },
+            { kanji: "見る", reading: "みる", meaning: "보다", level: "N5", type: "JLPT" },
+
+            // JLPT N4 (20단어)
+            { kanji: "約束", reading: "やくそく", meaning: "약속", level: "N4", type: "JLPT" },
+            { kanji: "急ぐ", reading: "いそぐ", meaning: "서두르다", level: "N4", type: "JLPT" },
+            { kanji: "親切", reading: "しんせつ", meaning: "친절", level: "N4", type: "JLPT" },
+            { kanji: "試着", reading: "しちゃく", meaning: "입어봄 (시착)", level: "N4", type: "일상" },
+            { kanji: "遠慮", reading: "えんりょ", meaning: "사양, 삼가함", level: "N4", type: "일상" },
+            { kanji: "注意", reading: "ちゅうい", meaning: "주의", level: "N4", type: "JLPT" },
+            { kanji: "簡単", reading: "かんたん", meaning: "간단함", level: "N4", type: "JLPT" },
+            { kanji: "特別", reading: "とくべつ", meaning: "특별함", level: "N4", type: "JLPT" },
+            { kanji: "連絡", reading: "れんらく", meaning: "연락", level: "N4", type: "JLPT" },
+            { kanji: "趣味", reading: "しゅみ", meaning: "취미", level: "N4", type: "JLPT" },
+            { kanji: "手伝う", reading: "てつだう", meaning: "돕다", level: "N4", type: "JLPT" },
+            { kanji: "選ぶ", reading: "えらぶ", meaning: "고르다, 선택하다", level: "N4", type: "JLPT" },
+            { kanji: "考える", reading: "かんがえる", meaning: "생각하다", level: "N4", type: "JLPT" },
+            { kanji: "直す", reading: "なおす", meaning: "고치다", level: "N4", type: "JLPT" },
+            { kanji: "心配", reading: "しんぱい", meaning: "걱정", level: "N4", type: "JLPT" },
+            { kanji: "安全", reading: "あんぜん", meaning: "안전", level: "N4", type: "JLPT" },
+            { kanji: "理由", reading: "りゆう", meaning: "이유", level: "N4", type: "JLPT" },
+            { kanji: "世界", reading: "せかい", meaning: "세계", level: "N4", type: "JLPT" },
+            { kanji: "目的", reading: "もくてき", meaning: "목적", level: "N4", type: "JLPT" },
+            { kanji: "紹介", reading: "しょうかい", meaning: "소개", level: "N4", type: "JLPT" },
+
+            // JLPT N3 (20단어)
+            { kanji: "準備", reading: "じゅんび", meaning: "준비", level: "N3", type: "JLPT" },
+            { kanji: "複雑", reading: "ふくざつ", meaning: "복잡", level: "N3", type: "JLPT" },
+            { kanji: "両替", reading: "りょうがえ", meaning: "환전", level: "N3", type: "일상" },
+            { kanji: "会計", reading: "かいけい", meaning: "계산, 회계", level: "N3", type: "일상" },
+            { kanji: "予約", reading: "よやく", meaning: "예약", level: "N3", type: "일상" },
+            { kanji: "解決", reading: "かいけつ", meaning: "해결", level: "N3", type: "JLPT" },
+            { kanji: "確認", reading: "かくにん", meaning: "확인", level: "N3", type: "JLPT" },
+            { kanji: "参加", reading: "さんか", meaning: "참가", level: "N3", type: "JLPT" },
+            { kanji: "感謝", reading: "かんしゃ", meaning: "감사", level: "N3", type: "JLPT" },
+            { kanji: "技術", reading: "ぎじゅつ", meaning: "기술", level: "N3", type: "JLPT" },
+            { kanji: "経験", reading: "けいけん", meaning: "경험", level: "N3", type: "JLPT" },
+            { kanji: "努力", reading: "どりょく", meaning: "노력", level: "N3", type: "JLPT" },
+            { kanji: "目的", reading: "もくてき", meaning: "목적", level: "N3", type: "JLPT" },
+            { kanji: "流行", reading: "りゅうこう", meaning: "유행", level: "N3", type: "일상" },
+            { kanji: "注文", reading: "ちゅうもん", meaning: "주문", level: "N3", type: "일상" },
+            { kanji: "遠慮", reading: "えんりょ", meaning: "사양", level: "N3", type: "JLPT" },
+            { kanji: "応援", reading: "おうえん", meaning: "응원", level: "N3", type: "일상" },
+            { kanji: "習慣", reading: "しゅうかん", meaning: "습관", level: "N3", type: "JLPT" },
+            { kanji: "目的", reading: "もくてき", meaning: "목적", level: "N3", type: "JLPT" },
+            { kanji: "想像", reading: "そうぞう", meaning: "상상", level: "N3", type: "JLPT" },
+
+            // JLPT N2 (25단어)
+            { kanji: "相変わらず", reading: "あいかわらず", meaning: "변함없이, 여전히", level: "N2", type: "일상" },
+            { kanji: "勘違い", reading: "かんちがい", meaning: "착각", level: "N2", type: "일상" },
+            { kanji: "柔軟", reading: "じゅうなん", meaning: "유연함", level: "N2", type: "JLPT" },
+            { kanji: "抽象的", reading: "ちゅうしょうてき", meaning: "추상적", level: "N2", type: "JLPT" },
+            { kanji: "矛盾", reading: "むじゅん", meaning: "모순", level: "N2", type: "JLPT" },
+            { kanji: "見頃", reading: "みごろ", meaning: "볼만한 시기 (꽃 등)", level: "N2", type: "일상" },
+            { kanji: "工夫", reading: "くふう", meaning: "궁리, 아이디어를 냄", level: "N2", type: "JLPT" },
+            { kanji: "曖昧", reading: "あいまい", meaning: "애매함", level: "N2", type: "JLPT" },
+            { kanji: "重視", reading: "じゅうし", meaning: "중시", level: "N2", type: "JLPT" },
+            { kanji: "提案", reading: "ていあん", meaning: "제안", level: "N2", type: "JLPT" },
+            { kanji: "納得", reading: "なっとく", meaning: "납득", level: "N2", type: "JLPT" },
+            { kanji: "評価", reading: "ひょうか", meaning: "평가", level: "N2", type: "JLPT" },
+            { kanji: "効率", reading: "こうりつ", meaning: "효율", level: "N2", type: "JLPT" },
+            { kanji: "調整", reading: "ちょうせい", meaning: "조정", level: "N2", type: "JLPT" },
+            { kanji: "事情", reading: "じじょう", meaning: "사정", level: "N2", type: "JLPT" },
+            { kanji: "姿勢", reading: "しせい", meaning: "자세", level: "N2", type: "JLPT" },
+            { kanji: "手配", reading: "てはい", meaning: "수배, 준비/수속", level: "N2", type: "일상" },
+            { kanji: "見渡す", reading: "みわたす", meaning: "멀리 둘러보다", level: "N2", type: "JLPT" },
+            { kanji: "目安", reading: "めやす", meaning: "기준, 목표", level: "N2", type: "일상" },
+            { kanji: "質素", reading: "しっそ", meaning: "검소함", level: "N2", type: "JLPT" },
+            { kanji: "贅沢", reading: "ぜいたく", meaning: "사치스러움", level: "N2", type: "일상" },
+            { kanji: "妥協", reading: "だきょう", meaning: "타협", level: "N2", type: "JLPT" },
+            { kanji: "素直", reading: "すなお", meaning: "솔직함, 순분함", level: "N2", type: "JLPT" },
+            { kanji: "贅沢", reading: "ぜいたく", meaning: "사치", level: "N2", type: "일상" },
+            { kanji: "微笑む", reading: "ほほえむ", meaning: "미소 짓다", level: "N2", type: "JLPT" },
+
+            // JLPT N1 (20단어)
+            { kanji: "把握", reading: "はあく", meaning: "파악", level: "N1", type: "JLPT" },
+            { kanji: "懸念", reading: "けねん", meaning: "우려, 근심", level: "N1", type: "JLPT" },
+            { kanji: "躊躇", reading: "ちゅうちょ", meaning: "주저, 망설임", level: "N1", type: "JLPT" },
+            { kanji: "臨機応変", reading: "りんきおうへん", meaning: "임기응변", level: "N1", type: "일상" },
+            { kanji: "徹底", reading: "てってい", meaning: "철저함", level: "N1", type: "JLPT" },
+            { kanji: "糾弾", reading: "きゅうだん", meaning: "규탄", level: "N1", type: "JLPT" },
+            { kanji: "克明", reading: "こくめい", meaning: "극명함, 상세함", level: "N1", type: "JLPT" },
+            { kanji: "隠蔽", reading: "いんぺい", meaning: "은폐", level: "N1", type: "JLPT" },
+            { kanji: "画期 的", reading: "かっきてき", meaning: "획기적", level: "N1", type: "JLPT" },
+            { kanji: "懸架", reading: "けんか", meaning: "매달기, 가설", level: "N1", type: "JLPT" },
+            { kanji: "試行錯誤", reading: "しこうさくご", meaning: "시행착오", level: "N1", type: "일상" },
+            { kanji: "一目瞭然", reading: "いちもくりょうぜん", meaning: "일목요연", level: "N1", type: "일상" },
+            { kanji: "自暴自棄", reading: "じぼうじき", meaning: "자포자기", level: "N1", type: "일상" },
+            { kanji: "本末転倒", reading: "ほんまつてんとう", meaning: "주객전도, 본말전도", level: "N1", type: "일상" },
+            { kanji: "変遷", reading: "へんせん", meaning: "변천", level: "N1", type: "JLPT" },
+            { kanji: "模索", reading: "もさく", meaning: "모색", level: "N1", type: "JLPT" },
+            { kanji: "促進", reading: "そくしん", meaning: "촉진", level: "N1", type: "JLPT" },
+            { kanji: "補填", reading: "ほてん", meaning: "보전, 메움", level: "N1", type: "JLPT" },
+            { kanji: "矛盾", reading: "むじゅん", meaning: "모순", level: "N1", type: "JLPT" },
+            { kanji: "委託", reading: "いたく", meaning: "위탁", level: "N1", type: "JLPT" }
+        ];
+
+        // 앱 상태 변수
+        let currentPool = [];      // 이번 회차에 학습할 단어들 (20개)
+        let retryPool = [];        // 다시 외우기로 분류된 단어들
+        let currentWordIndex = 0;  // 현재 풀에서의 인덱스
+        let initialSetSize = 20;   // 한 세트당 단어 수
+        let learnedCount = 0;      // 외우기 완료한 단어 수
+
+        // DOM 요소
+        const card = document.getElementById('activeCard');
+        const wordKanji = document.getElementById('wordKanji');
+        const wordReading = document.getElementById('wordReading');
+        const wordMeaning = document.getElementById('wordMeaning');
+        const wordLevel = document.getElementById('wordLevel');
+        const wordType = document.getElementById('wordType');
+        
+        const overlayLeft = document.getElementById('overlayLeft');
+        const overlayRight = document.getElementById('overlayRight');
+        
+        const progressBar = document.getElementById('progressBar');
+        const remainingCountEl = document.getElementById('remainingCount');
+        const roundInfoEl = document.getElementById('roundInfo');
+        
+        const completionScreen = document.getElementById('completionScreen');
+        const btnRetry = document.getElementById('btnRetry');
+        const btnKnow = document.getElementById('btnKnow');
+        const btnRestart = document.getElementById('btnRestart');
+
+        // 세트 초기화 (105개 전체 중 20개 무작위 추출)
+        function initNewSet() {
+            const shuffled = [...wordMasterList].sort(() => 0.5 - Math.random());
+            currentPool = shuffled.slice(0, initialSetSize);
+            retryPool = [];
+            currentWordIndex = 0;
+            learnedCount = 0;
+
+            completionScreen.style.display = 'none';
+            card.style.display = 'flex';
+            document.querySelector('.controls').style.display = 'flex';
+            document.querySelector('.guide-text').style.display = 'block';
+
+            updateUI();
+            renderCard();
+        }
+
+        // 카드의 단어 정보 렌더링
+        function renderCard() {
+            if (currentWordIndex >= currentPool.length) {
+                // 현재 라운드 완료 처리
+                if (retryPool.length > 0) {
+                    // 다시 외울 단어가 남았으면 반복 재출제
+                    currentPool = [...retryPool];
+                    retryPool = [];
+                    currentWordIndex = 0;
+                    roundInfoEl.innerText = "다시 외우기 반복 중";
+                } else {
+                    // 세트 완수
+                    showCompletionScreen();
+                    return;
+                }
+            }
+
+            const item = currentPool[currentWordIndex];
+            wordKanji.innerText = item.kanji;
+            wordReading.innerText = item.reading;
+            wordMeaning.innerText = item.meaning;
+            wordLevel.innerText = item.level;
+            wordType.innerText = item.type;
+
+            // 카드 위치/효과 리셋
+            card.style.transform = 'translate(0, 0) rotate(0deg)';
+            card.style.opacity = '1';
+            overlayLeft.style.opacity = '0';
+            overlayRight.style.opacity = '0';
+        }
+
+        // 프로그래스바 및 상태 표시 업데이트
+        function updateUI() {
+            const totalRemaining = (currentPool.length - currentWordIndex) + retryPool.length;
+            remainingCountEl.innerText = totalRemaining;
+            
+            const progressPercent = (learnedCount / initialSetSize) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+        }
+
+        // 학습 완수 화면
+        function showCompletionScreen() {
+            card.style.display = 'none';
+            document.querySelector('.controls').style.display = 'none';
+            document.querySelector('.guide-text').style.display = 'none';
+            completionScreen.style.display = 'flex';
+            progressBar.style.width = '100%';
+            remainingCountEl.innerText = '0';
+        }
+
+        // 제스처 처리 (왼쪽: 다시 외우기, 오른쪽: 외웠음)
+        function handleSwipe(direction) {
+            const currentWord = currentPool[currentWordIndex];
+
+            if (direction === 'left') {
+                retryPool.push(currentWord);
+            } else if (direction === 'right') {
+                learnedCount++;
+            }
+
+            // 카드 이탈 애니메이션
+            const flyX = direction === 'right' ? 500 : -500;
+            const flyRotate = direction === 'right' ? 20 : -20;
+            
+            card.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+            card.style.transform = `translate(${flyX}px, 0px) rotate(${flyRotate}deg)`;
+            card.style.opacity = '0';
+
+            setTimeout(() => {
+                card.style.transition = 'none';
+                currentWordIndex++;
+                updateUI();
+                renderCard();
+            }, 250);
+        }
+
+        // Touch & Mouse 제스처 로직
+        let startX = 0;
+        let startY = 0;
+        let currentX = 0;
+        let currentY = 0;
+        let isDragging = false;
+
+        function onStart(e) {
+            isDragging = true;
+            startX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            startY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            card.style.transition = 'none';
+        }
+
+        function onMove(e) {
+            if (!isDragging) return;
+
+            currentX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            currentY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+            const deltaX = currentX - startX;
+            const deltaY = currentY - startY;
+            const rotate = deltaX * 0.08;
+
+            card.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${rotate}deg)`;
+
+            // 스와이프 힌트 오버레이
+            if (deltaX > 40) {
+                overlayRight.style.opacity = Math.min((deltaX - 40) / 60, 1);
+                overlayLeft.style.opacity = 0;
+            } else if (deltaX < -40) {
+                overlayLeft.style.opacity = Math.min((-deltaX - 40) / 60, 1);
+                overlayRight.style.opacity = 0;
+            } else {
+                overlayLeft.style.opacity = 0;
+                overlayRight.style.opacity = 0;
+            }
+        }
+
+        function onEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+
+            const deltaX = currentX - startX;
+            const threshold = 100;
+
+            if (deltaX > threshold) {
+                handleSwipe('right');
+            } else if (deltaX < -threshold) {
+                handleSwipe('left');
+            } else {
+                card.style.transition = 'transform 0.2s ease';
+                card.style.transform = 'translate(0, 0) rotate(0deg)';
+                overlayLeft.style.opacity = 0;
+                overlayRight.style.opacity = 0;
+            }
+
+            startX = 0;
+            currentX = 0;
+        }
+
+        // 이벤트 리스너 등록
+        card.addEventListener('mousedown', onStart);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onEnd);
+
+        card.addEventListener('touchstart', onStart, { passive: true });
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('touchend', onEnd);
+
+        btnRetry.addEventListener('click', () => handleSwipe('left'));
+        btnKnow.addEventListener('click', () => handleSwipe('right'));
+        btnRestart.addEventListener('click', () => {
+            roundInfoEl.innerText = "1회차 진행 중";
+            initNewSet();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (completionScreen.style.display === 'flex') return;
+            if (e.key === 'ArrowLeft') handleSwipe('left');
+            if (e.key === 'ArrowRight') handleSwipe('right');
+        });
+
+        // 앱 초기화 실행
+        initNewSet();
+    </script>
+</body>
+</html>
+
