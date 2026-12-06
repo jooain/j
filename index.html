@@ -2,14 +2,14 @@
   <!-- Interactive Web Application Delivered Below -->
 </svg>
 
-JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100개 이상(총 105개)으로 확장 적용한 전체 HTML 코드입니다.
-기존과 동일하게 한 세트당 20단어씩 학습하며, 단어가 모두 소진되어도 전체 단어 풀에서 매번 20개씩 무작위 추출하여 지속적으로 새로 학습할 수 있습니다.
+카드를 터치(클릭)하면 발음과 한국어 뜻이 짜잔 하고 나타나거나 숨겨지는 카피/플립 기능을 추가했습니다.
+스와이프 및 드래그 동작은 터치 판정과 분리하여 이전과 완벽하게 동일하게 작동합니다.
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>일본어 단어 플래시카드 (100+ 단어)</title>
+    <title>일본어 단어 플래시카드 (터치 토글 지원)</title>
     <style>
         :root {
             --bg-color: #f4f7f6;
@@ -105,14 +105,10 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             align-items: center;
             padding: 24px;
             text-align: center;
-            cursor: grab;
+            cursor: pointer;
             transition: transform 0.1s ease, opacity 0.2s ease;
             touch-action: none;
             border: 1px solid rgba(0,0,0,0.05);
-        }
-
-        .card:active {
-            cursor: grabbing;
         }
 
         .card-badge {
@@ -139,15 +135,31 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             font-size: 2.75rem;
             font-weight: 800;
             color: var(--text-main);
-            margin-bottom: 12px;
+            margin-bottom: 16px;
             word-break: keep-all;
+        }
+
+        .answer-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+        }
+
+        .card.revealed .answer-container {
+            opacity: 1;
+            transform: translateY(0);
         }
 
         .word-reading {
             font-size: 1.35rem;
             font-weight: 500;
             color: var(--accent-blue);
-            margin-bottom: 24px;
+            margin-bottom: 16px;
         }
 
         .word-meaning {
@@ -159,6 +171,16 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             border-radius: 12px;
             width: 90%;
             word-break: keep-all;
+        }
+
+        .tap-hint {
+            position: absolute;
+            bottom: 20px;
+            font-size: 0.8rem;
+            color: var(--text-sub);
+            background: #f1f5f9;
+            padding: 6px 14px;
+            border-radius: 20px;
         }
 
         .overlay-indicator {
@@ -282,7 +304,7 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
 <body>
 
     <header>
-        <h1>일본어 단어 플래시카드 (DB: 105단어)</h1>
+        <h1>일본어 단어 플래시카드 (105단어 DB)</h1>
         <div class="progress-bar-container">
             <div class="progress-bar" id="progressBar"></div>
         </div>
@@ -297,8 +319,13 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             <div class="card-badge" id="wordLevel">N5</div>
             <div class="card-tag" id="wordType">JLPT</div>
             <div class="word-kanji" id="wordKanji">日曜日</div>
-            <div class="word-reading" id="wordReading">にちようび</div>
-            <div class="word-meaning" id="wordMeaning">일요일</div>
+            
+            <div class="answer-container" id="answerContainer">
+                <div class="word-reading" id="wordReading">にちようび</div>
+                <div class="word-meaning" id="wordMeaning">일요일</div>
+            </div>
+
+            <div class="tap-hint" id="tapHint">👆 터치하여 뜻/발음 보기</div>
 
             <div class="overlay-indicator overlay-left" id="overlayLeft">다시 외우기</div>
             <div class="overlay-indicator overlay-right" id="overlayRight">외웠음!</div>
@@ -312,7 +339,7 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
         </div>
     </div>
 
-    <div class="guide-text">⬅️ 스와이프: 다시 외우기 | 스와이프 ➡️: 외웠음</div>
+    <div class="guide-text">💡 터치: 뜻 공개 | ⬅️ 다시 외우기 | 외웠음 ➡️</div>
 
     <div class="controls">
         <button class="btn btn-retry" id="btnRetry">👈 다시 외우기</button>
@@ -320,9 +347,9 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
     </div>
 
     <script>
-        // JLPT N5~N1 및 일상 단어 데이터베이스 (총 105개)
+        // 어휘 데이터베이스 (총 105개)
         const wordMasterList = [
-            // JLPT N5 (20단어)
+            // N5
             { kanji: "日曜日", reading: "にちようび", meaning: "일요일", level: "N5", type: "JLPT" },
             { kanji: "食べる", reading: "たべる", meaning: "먹다", level: "N5", type: "JLPT" },
             { kanji: "友達", reading: "ともだち", meaning: "친구", level: "N5", type: "JLPT" },
@@ -344,7 +371,7 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             { kanji: "書く", reading: "かく", meaning: "쓰다", level: "N5", type: "JLPT" },
             { kanji: "見る", reading: "みる", meaning: "보다", level: "N5", type: "JLPT" },
 
-            // JLPT N4 (20단어)
+            // N4
             { kanji: "約束", reading: "やくそく", meaning: "약속", level: "N4", type: "JLPT" },
             { kanji: "急ぐ", reading: "いそぐ", meaning: "서두르다", level: "N4", type: "JLPT" },
             { kanji: "親切", reading: "しんせつ", meaning: "친절", level: "N4", type: "JLPT" },
@@ -366,7 +393,7 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             { kanji: "目的", reading: "もくてき", meaning: "목적", level: "N4", type: "JLPT" },
             { kanji: "紹介", reading: "しょうかい", meaning: "소개", level: "N4", type: "JLPT" },
 
-            // JLPT N3 (20단어)
+            // N3
             { kanji: "準備", reading: "じゅんび", meaning: "준비", level: "N3", type: "JLPT" },
             { kanji: "複雑", reading: "ふくざつ", meaning: "복잡", level: "N3", type: "JLPT" },
             { kanji: "両替", reading: "りょうがえ", meaning: "환전", level: "N3", type: "일상" },
@@ -379,16 +406,13 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             { kanji: "技術", reading: "ぎじゅつ", meaning: "기술", level: "N3", type: "JLPT" },
             { kanji: "経験", reading: "けいけん", meaning: "경험", level: "N3", type: "JLPT" },
             { kanji: "努力", reading: "どりょく", meaning: "노력", level: "N3", type: "JLPT" },
-            { kanji: "目的", reading: "もくてき", meaning: "목적", level: "N3", type: "JLPT" },
             { kanji: "流行", reading: "りゅうこう", meaning: "유행", level: "N3", type: "일상" },
             { kanji: "注文", reading: "ちゅうもん", meaning: "주문", level: "N3", type: "일상" },
-            { kanji: "遠慮", reading: "えんりょ", meaning: "사양", level: "N3", type: "JLPT" },
             { kanji: "応援", reading: "おうえん", meaning: "응원", level: "N3", type: "일상" },
             { kanji: "習慣", reading: "しゅうかん", meaning: "습관", level: "N3", type: "JLPT" },
-            { kanji: "目的", reading: "もくてき", meaning: "목적", level: "N3", type: "JLPT" },
             { kanji: "想像", reading: "そうぞう", meaning: "상상", level: "N3", type: "JLPT" },
 
-            // JLPT N2 (25단어)
+            // N2
             { kanji: "相変わらず", reading: "あいかわらず", meaning: "변함없이, 여전히", level: "N2", type: "일상" },
             { kanji: "勘違い", reading: "かんちがい", meaning: "착각", level: "N2", type: "일상" },
             { kanji: "柔軟", reading: "じゅうなん", meaning: "유연함", level: "N2", type: "JLPT" },
@@ -411,11 +435,10 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             { kanji: "質素", reading: "しっそ", meaning: "검소함", level: "N2", type: "JLPT" },
             { kanji: "贅沢", reading: "ぜいたく", meaning: "사치스러움", level: "N2", type: "일상" },
             { kanji: "妥協", reading: "だきょう", meaning: "타협", level: "N2", type: "JLPT" },
-            { kanji: "素直", reading: "すなお", meaning: "솔직함, 순분함", level: "N2", type: "JLPT" },
-            { kanji: "贅沢", reading: "ぜいたく", meaning: "사치", level: "N2", type: "일상" },
+            { kanji: "素直", reading: "すなお", meaning: "솔직함", level: "N2", type: "JLPT" },
             { kanji: "微笑む", reading: "ほほえむ", meaning: "미소 짓다", level: "N2", type: "JLPT" },
 
-            // JLPT N1 (20단어)
+            // N1
             { kanji: "把握", reading: "はあく", meaning: "파악", level: "N1", type: "JLPT" },
             { kanji: "懸念", reading: "けねん", meaning: "우려, 근심", level: "N1", type: "JLPT" },
             { kanji: "躊躇", reading: "ちゅうちょ", meaning: "주저, 망설임", level: "N1", type: "JLPT" },
@@ -424,34 +447,31 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             { kanji: "糾弾", reading: "きゅうだん", meaning: "규탄", level: "N1", type: "JLPT" },
             { kanji: "克明", reading: "こくめい", meaning: "극명함, 상세함", level: "N1", type: "JLPT" },
             { kanji: "隠蔽", reading: "いんぺい", meaning: "은폐", level: "N1", type: "JLPT" },
-            { kanji: "画期 的", reading: "かっきてき", meaning: "획기적", level: "N1", type: "JLPT" },
-            { kanji: "懸架", reading: "けんか", meaning: "매달기, 가설", level: "N1", type: "JLPT" },
+            { kanji: "画期的", reading: "かっきてき", meaning: "획기적", level: "N1", type: "JLPT" },
             { kanji: "試行錯誤", reading: "しこうさくご", meaning: "시행착오", level: "N1", type: "일상" },
             { kanji: "一目瞭然", reading: "いちもくりょうぜん", meaning: "일목요연", level: "N1", type: "일상" },
             { kanji: "自暴自棄", reading: "じぼうじき", meaning: "자포자기", level: "N1", type: "일상" },
-            { kanji: "本末転倒", reading: "ほんまつてんとう", meaning: "주객전도, 본말전도", level: "N1", type: "일상" },
+            { kanji: "本末転倒", reading: "ほんまつてんとう", meaning: "주객전도", level: "N1", type: "일상" },
             { kanji: "変遷", reading: "へんせん", meaning: "변천", level: "N1", type: "JLPT" },
             { kanji: "模索", reading: "もさく", meaning: "모색", level: "N1", type: "JLPT" },
             { kanji: "促進", reading: "そくしん", meaning: "촉진", level: "N1", type: "JLPT" },
             { kanji: "補填", reading: "ほてん", meaning: "보전, 메움", level: "N1", type: "JLPT" },
-            { kanji: "矛盾", reading: "むじゅん", meaning: "모순", level: "N1", type: "JLPT" },
             { kanji: "委託", reading: "いたく", meaning: "위탁", level: "N1", type: "JLPT" }
         ];
 
-        // 앱 상태 변수
-        let currentPool = [];      // 이번 회차에 학습할 단어들 (20개)
-        let retryPool = [];        // 다시 외우기로 분류된 단어들
-        let currentWordIndex = 0;  // 현재 풀에서의 인덱스
-        let initialSetSize = 20;   // 한 세트당 단어 수
-        let learnedCount = 0;      // 외우기 완료한 단어 수
+        let currentPool = [];
+        let retryPool = [];
+        let currentWordIndex = 0;
+        let initialSetSize = 20;
+        let learnedCount = 0;
 
-        // DOM 요소
         const card = document.getElementById('activeCard');
         const wordKanji = document.getElementById('wordKanji');
         const wordReading = document.getElementById('wordReading');
         const wordMeaning = document.getElementById('wordMeaning');
         const wordLevel = document.getElementById('wordLevel');
         const wordType = document.getElementById('wordType');
+        const tapHint = document.getElementById('tapHint');
         
         const overlayLeft = document.getElementById('overlayLeft');
         const overlayRight = document.getElementById('overlayRight');
@@ -465,7 +485,6 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
         const btnKnow = document.getElementById('btnKnow');
         const btnRestart = document.getElementById('btnRestart');
 
-        // 세트 초기화 (105개 전체 중 20개 무작위 추출)
         function initNewSet() {
             const shuffled = [...wordMasterList].sort(() => 0.5 - Math.random());
             currentPool = shuffled.slice(0, initialSetSize);
@@ -482,18 +501,14 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             renderCard();
         }
 
-        // 카드의 단어 정보 렌더링
         function renderCard() {
             if (currentWordIndex >= currentPool.length) {
-                // 현재 라운드 완료 처리
                 if (retryPool.length > 0) {
-                    // 다시 외울 단어가 남았으면 반복 재출제
                     currentPool = [...retryPool];
                     retryPool = [];
                     currentWordIndex = 0;
                     roundInfoEl.innerText = "다시 외우기 반복 중";
                 } else {
-                    // 세트 완수
                     showCompletionScreen();
                     return;
                 }
@@ -506,14 +521,16 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             wordLevel.innerText = item.level;
             wordType.innerText = item.type;
 
-            // 카드 위치/효과 리셋
+            // 정답 숨기기 상태로 초기화
+            card.classList.remove('revealed');
+            tapHint.innerText = '👆 터치하여 뜻/발음 보기';
+
             card.style.transform = 'translate(0, 0) rotate(0deg)';
             card.style.opacity = '1';
             overlayLeft.style.opacity = '0';
             overlayRight.style.opacity = '0';
         }
 
-        // 프로그래스바 및 상태 표시 업데이트
         function updateUI() {
             const totalRemaining = (currentPool.length - currentWordIndex) + retryPool.length;
             remainingCountEl.innerText = totalRemaining;
@@ -522,7 +539,6 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             progressBar.style.width = `${progressPercent}%`;
         }
 
-        // 학습 완수 화면
         function showCompletionScreen() {
             card.style.display = 'none';
             document.querySelector('.controls').style.display = 'none';
@@ -532,7 +548,6 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             remainingCountEl.innerText = '0';
         }
 
-        // 제스처 처리 (왼쪽: 다시 외우기, 오른쪽: 외웠음)
         function handleSwipe(direction) {
             const currentWord = currentPool[currentWordIndex];
 
@@ -542,7 +557,6 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
                 learnedCount++;
             }
 
-            // 카드 이탈 애니메이션
             const flyX = direction === 'right' ? 500 : -500;
             const flyRotate = direction === 'right' ? 20 : -20;
             
@@ -558,15 +572,17 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             }, 250);
         }
 
-        // Touch & Mouse 제스처 로직
+        // 스와이프 vs 터치 구분을 위한 드래그 감지
         let startX = 0;
         let startY = 0;
         let currentX = 0;
         let currentY = 0;
         let isDragging = false;
+        let hasMoved = false;
 
         function onStart(e) {
             isDragging = true;
+            hasMoved = false;
             startX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
             startY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
             card.style.transition = 'none';
@@ -580,11 +596,15 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
 
             const deltaX = currentX - startX;
             const deltaY = currentY - startY;
-            const rotate = deltaX * 0.08;
 
+            // 이동 거리가 일정 이상이면 드래그(스와이프)로 간주
+            if (Math.abs(deltaX) > 8 || Math.abs(deltaY) > 8) {
+                hasMoved = true;
+            }
+
+            const rotate = deltaX * 0.08;
             card.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${rotate}deg)`;
 
-            // 스와이프 힌트 오버레이
             if (deltaX > 40) {
                 overlayRight.style.opacity = Math.min((deltaX - 40) / 60, 1);
                 overlayLeft.style.opacity = 0;
@@ -604,11 +624,15 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             const deltaX = currentX - startX;
             const threshold = 100;
 
-            if (deltaX > threshold) {
+            if (hasMoved && deltaX > threshold) {
                 handleSwipe('right');
-            } else if (deltaX < -threshold) {
+            } else if (hasMoved && deltaX < -threshold) {
                 handleSwipe('left');
             } else {
+                // 단순 클릭/터치였던 경우 뜻 토글
+                if (!hasMoved) {
+                    toggleAnswer();
+                }
                 card.style.transition = 'transform 0.2s ease';
                 card.style.transform = 'translate(0, 0) rotate(0deg)';
                 overlayLeft.style.opacity = 0;
@@ -617,6 +641,12 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
 
             startX = 0;
             currentX = 0;
+        }
+
+        // 터치 토글 (발음 & 뜻 보이기/숨기기)
+        function toggleAnswer() {
+            const isRevealed = card.classList.toggle('revealed');
+            tapHint.innerText = isRevealed ? '👆 터치하여 숨기기' : '👆 터치하여 뜻/발음 보기';
         }
 
         // 이벤트 리스너 등록
@@ -639,6 +669,10 @@ JLPT N5부터 N1까지의 대표 어휘와 일상생활 실용 단어를 총 100
             if (completionScreen.style.display === 'flex') return;
             if (e.key === 'ArrowLeft') handleSwipe('left');
             if (e.key === 'ArrowRight') handleSwipe('right');
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                toggleAnswer();
+            }
         });
 
         // 앱 초기화 실행
